@@ -2830,3 +2830,68 @@ v4.20 的「固定 160px + 双 80 格」问题：输入框被锁死 80px 必须�
 另修正 `ByteToMessageDecoder.Cumulator`（原文写作不存在的 `CumulationByteBuf`）、`EventLoopGroup` 继承关系、`sync()` 在 EventLoop 线程抛 `BlockingOperationException`（原文杜撰为「阻塞任务超时告警开关」）、`LengthFieldBasedFrameDecoder` 五参数示例等。
 
 复核后重跑全链路：`verify_parts.py` 与 `--final` 全绿、`check_dup.py` 四项全 ✓、`assemble.py` → 568032 字节 / 442 行、清理重导入后 12 组验收查询全部一致（160 题 / 未来时间 0 / 窗口 1-40·41-80·81-120·121-160 / 递减异常 0 / 187 标签对 / 0 孤儿）、浏览器实测 `/question/1370` 题干与答案（含表格、bash 代码块）渲染正常。
+
+## v4.28 · 题库 P0 事实性修正（联网调研落地，8 题）
+
+> 背景：`开发文档/11_题库联网调研与覆盖度比对.md` 把 160 道中间件题与 20+ 个网络题库逐条比对后，
+> 列出 7 处**技术口径过时或写错**的答案。本轮把它们全部改掉并真正写进库；
+> 复核过程中又发现 1314（代理工厂版本口径）同样过时，一并修正，共动 **8 题**。
+
+### 改了什么
+
+| 题号 | 分类 | 修正要点 |
+|---|---|---|
+| 1314 | MyBatis | 默认代理工厂自 **3.3.0** 起为 `JavassistProxyFactory`；`CglibProxyFactory` 自 **3.5.10** 起弃用 |
+| 1316 | MyBatis | 插件拦截顺序**写反了**：后注册的在外层、最先执行（原文写「先注册在最外层」） |
+| 1397 | RabbitMQ | `prefetch` 作用域是**按 consumer** 而非信道；补上限 2000 与 `prefetch=0` 表示不限制 |
+| 1398 | RabbitMQ | 死信条件 3 条 → **4 条**（补 quorum `x-delivery-limit`）；补 `nack(requeue=true)` 自 4.3 起不计投递次数、Broker 防环规则 |
+| 1399 | RabbitMQ | 延迟插件**已停止维护**（依赖的 `Mnesia` 在 4.3.0 移除）；补 **4.4 quorum 原生延迟** `x-opt-delivery-time`；补插件边界（不支持 `mandatory`、禁用即丢消息） |
+| 1437 | MongoDB | `$group` 在**空输入时不输出任何文档**（原文说输出一条）；`allowDiskUse` 自 **6.0 默认 true** |
+| 1440 | MongoDB | 选举时间表述修正；补**成员 ≤50、投票成员 ≤7** |
+| 1449 | MongoDB | `16MB` → **16 MiB = 16,777,216 字节**；补 **BSON 100 层嵌套上限** |
+
+依据全部为官方文档（MyBatis ProxyFactory API、RabbitMQ DLX/Consumer Prefetch/delayed-message-exchange README、MongoDB BSON Documents/Replica Configuration），链接写在迁移文件头与调研文档 §5。
+
+### 关键发现：改了片段 ≠ 改了库
+
+`db/seed-extra-middleware.sql` 用的是 `INSERT IGNORE`，**对已存在的 id 不会覆盖**。
+只改 `db/parts/*.sql` 再重跑 seed，库里的旧内容原样保留——本轮最初就是这样，验证时用
+`LOCATE()` 查库才发现「片段里是『后注册的在最外层』，库里还是『先注册的在最外层』」。
+
+因此新增了显式的 UPDATE 迁移，并写了生成器而不是手抄答案（手抄 8 段长 Markdown 必然出错）：
+
+- `db/parts/gen_fix_migration.py`：从四个片段里按题号抽取 `content_md` / `answer_md`，
+  生成幂等 `UPDATE` 语句到 `db/migration-v11-question-bank-fix.sql`（33,648 字节）。
+- 转义坑：片段里两种转义并存——`''` 表示一个单引号、`\n` 表示换行。初版逐字符转义会把
+  `''` 变成两个引号（实测 1321/1387/1426 三题因此比对失败）。改为**先 `decode_literal`
+  还原成真实文本、再按 MySQL 规则重新转义**，换行仍输出为 `\n` 保持单行。
+
+### 新增校验脚本：片段与库的逐字比对
+
+- `db/parts/diff_db.py`：把片段与库里 1301–1460 共 160 题的 `title` / `content_md` / `answer_md`
+  逐字比对（用 `HEX()` 传输，避免换行切断行）。任何「改了片段没入库」或「入库了没改片段」都会被点名，
+  并打印首个差异位置与前后 20 字上下文。
+
+### 验收（真实输出）
+
+- `python db/parts/verify_parts.py --final` → 四段全绿：
+  - mybatis：40 题 / 48 标签对 / 分钟 1→40 / content 100-157 / answer 602-794 / 难度 {1:11, 2:20, 3:9}
+  - netty：40 题 / 45 标签对 / 分钟 41→80 / content 100-136 / answer 600-764 / 难度 {1:8, 2:21, 3:11}
+  - rabbitmq：40 题 / 51 标签对 / 分钟 81→120 / content 100-148 / answer 600-891 / 难度 {1:10, 2:20, 3:10}
+  - mongodb：40 题 / 43 标签对 / 分钟 121→160 / content 100-138 / answer 604-899 / 难度 {1:9, 2:22, 3:9}
+- `python db/parts/gen_fix_migration.py` → 生成 v11，修正 8 题
+- `source db/migration-v11-question-bank-fix.sql` → 自检查询返回 8 行，`updated_at` 全部刷新
+- 逐条 `LOCATE()` 复核 8 题的新口径关键词全部命中（「后注册的在最外层」「四种触发条件」
+  「delivery_limit」「16,777,216」「100 层」「50 个成员」「停止维护」+「4.4」「prefetch=0」「3.3.0」
+  「不会输出任何文档」），旧口径「先注册的在最外层」命中数为 0
+- `python db/parts/diff_db.py` → **✓ 160 道题的 title/content/answer 与数据库完全一致**
+- 换行形态确认：库里存的是真实换行（`LOCATE(CHAR(10))`=1，`LOCATE('\\n')`=0），不是字面 `\n`
+- 全库现状：发布态题 **1144**、启用分类 **57**、标签 **54**、`question_tag` **1596**、表 **25** 张
+
+### 文档同步
+
+- `开发文档/11_题库联网调研与覆盖度比对.md` §5：P0 表格加「状态」列全部标 ✅，
+  并新增「修正后额外核实的版本口径」表（6 行，每行带官方链接）。
+- `README.md`：db 目录树补 `migration-v10` / `seed-extra-middleware.sql` / `migration-v11` / `parts/`；
+  §3.1 本机演示与 §7.1.0 生产初始化两处安装步骤都补了 5.9–5.11 三步（**顺序：seed → v10 → v11**）；
+  全量顺序行与「984 道 / 44 分类 / 39 标签」口径更新为「1144 道 / 57 分类 / 54 标签」。

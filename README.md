@@ -33,6 +33,10 @@ CodeInterview/
 │   ├── migration-v8-taxonomy-align.sql # v4.6：对齐参考站粒度，44 分类骨架 + MySQL/Redis 等合并（幂等）
 │   ├── seed-technology-talk.sql      # v4.7：从 technology-talk 导入 266 道技术题（幂等）
 │   ├── seed-technology-talk-tags.sql # v4.7：为导入题补标签 + 9 个新标签（幂等）
+│   ├── migration-v10-career-path-categories.sql # v4.27：新增岗位路线配套的 13 个空分类（幂等）
+│   ├── seed-extra-middleware.sql     # v4.29：中间件 160 题（id 1301–1460）+ 15 标签（幂等）
+│   ├── migration-v11-question-bank-fix.sql # v4.28：P0 事实性修正 8 题（UPDATE，幂等）
+│   ├── parts/                    # 中间件题库源片段 + 拼装/校验/查重/比对脚本
 │   ├── seed-ai-templates.sql    # v3.22.3：讲解风格模板（保留 id 4/6，停用 id 3/5，幂等）
 │   └── grant.sql.example    # 应用账号与授权模板（复制为 grant.sql 后填密码，不入库）
 ├── docker/                  # MySQL 8.4 容器备选（映射 3307，默认不用）
@@ -117,6 +121,20 @@ CodeInterview/
 & "D:\Develop\MySQL\MySQLServer8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 `
   -e "source D:/Develop/Agent/projects/CodeInterview/db/seed-technology-talk-tags.sql"
 
+# 5.9) v4.29：中间件题库 160 题（MyBatis/Netty/RabbitMQ/MongoDB 各 40）+ 15 个标签
+#      依赖 migration-v8 已建好 207/210/211/219 四个分类；幂等，可重复执行
+& "D:\Develop\MySQL\MySQLServer8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 `
+  -e "source D:/Develop/Agent/projects/CodeInterview/db/seed-extra-middleware.sql"
+
+# 5.10) v4.27：岗位路线配套分类（新增 AI Agent/数据开发/网络安全/全栈/客户端 相关 13 个空分类）
+& "D:\Develop\MySQL\MySQLServer8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 `
+  -e "source D:/Develop/Agent/projects/CodeInterview/db/migration-v10-career-path-categories.sql"
+
+# 5.11) v4.28：中间件题库 P0 事实性修正（8 题，UPDATE 而非 INSERT）
+#       ⚠️ 必须在 seed-extra-middleware.sql 之后执行；seed 用 INSERT IGNORE 不会覆盖已存在的行
+& "D:\Develop\MySQL\MySQLServer8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 `
+  -e "source D:/Develop/Agent/projects/CodeInterview/db/migration-v11-question-bank-fix.sql"
+
 # 6) 建应用账号并授权（root 执行；db/grant.sql 已被 gitignore）
 Copy-Item db\grant.sql.example db\grant.sql
 #    编辑 db/grant.sql，在两个 IDENTIFIED BY '' 里填入应用账号密码（本机开发为 123456）
@@ -124,7 +142,7 @@ Copy-Item db\grant.sql.example db\grant.sql
   -e "source D:/Develop/Agent/projects/CodeInterview/db/grant.sql"
 ```
 
-> **全新安装全量顺序**（本机/演示；生产见 §7.1.0，禁止 seed-demo）：`init.sql` → `seed-demo.sql`（仅演示）→ `migration-v1-expansion.sql` → `migration-v2-review.sql` → `migration-v3-note.sql` → `migration-v4-path.sql` → `migration-v5-ai-config.sql` → `migration-v6-question-view.sql` → `migration-v9-user-avatar.sql` → `seed-extra.sql` → `seed-extra-500.sql` → `seed-ai-templates.sql` → `migration-v7-category-split.sql` → `migration-v8-taxonomy-align.sql` → `seed-technology-talk.sql` → `seed-technology-talk-tags.sql` → `grant.sql`。完整 **984 道发布态题 / 44 分类 / 39 标签 / 25 张表 / 4 条刷题路线 / 6 个讲解风格模板（启用 4 个）** 须按顺序全量执行；执行后以 `SHOW TABLES` 为准（当前 25），`/api/v1/health` = `UP`。
+> **全新安装全量顺序**（本机/演示；生产见 §7.1.0，禁止 seed-demo）：`init.sql` → `seed-demo.sql`（仅演示）→ `migration-v1-expansion.sql` → `migration-v2-review.sql` → `migration-v3-note.sql` → `migration-v4-path.sql` → `migration-v5-ai-config.sql` → `migration-v6-question-view.sql` → `migration-v9-user-avatar.sql` → `seed-extra.sql` → `seed-extra-500.sql` → `seed-ai-templates.sql` → `migration-v7-category-split.sql` → `migration-v8-taxonomy-align.sql` → `seed-technology-talk.sql` → `seed-technology-talk-tags.sql` → `seed-extra-middleware.sql` → `migration-v10-career-path-categories.sql` → `migration-v11-question-bank-fix.sql` → `grant.sql`。完整 **1144 道发布态题 / 57 个启用分类 / 54 个标签 / 25 张表 / 4 条刷题路线 / 6 个讲解风格模板（启用 4 个）** 须按顺序全量执行；执行后以 `SHOW TABLES` 为准（当前 25），`/api/v1/health` = `UP`。
 > **现有库升级**：先 `bash scripts/backup.sh` 全量备份；再按 §7.1.0 的 schema 顺序核对 `migration-v1`–`v6`、`v9` 是否已执行，**缺哪条补哪条**；数据 seed 按需执行；**绝不重跑 `init.sql`**（会撞唯一键并破坏既有用户数据）。
 > **分类骨架（v4.5 + v4.6 两个脚本）**：`migration-v7-category-split.sql` 先把 9 个宽分类拆成 26 个细分方向并归位 718 道题；`migration-v8-taxonomy-align.sql` 再按参考站粒度合并（MySQL/Redis/计算机网络各并为 1 个、GC 与调优并入虚拟机、浏览器并入 JavaScript）并补齐 AI/Go/C++/Python/MyBatis/Netty/Git/Nginx/RabbitMQ/MongoDB/React/运维/HR 等 **44 个启用分类**（其中 23 个暂空，等题库灌入）。两个脚本都**必须在全部 seed 之后执行**，旧分类只置 `status=0` 不删除；v4.5 执行前会自建 `_bak_qcat_v7` 映射备份表。
 > **后三步脚本需 U-01/U-03 落盘后方可执行**；重复执行 `seed-extra.sql` / `seed-extra-500.sql` 靠固定 id + `INSERT IGNORE` 幂等，恒 700 题（200 + 500）、30 标签（分类数以 v4.6 后的 44 个为准）。
@@ -241,7 +259,12 @@ $db = "D:/Develop/Agent/projects/CodeInterview/db"
 & $mysql -uroot -p --default-character-set=utf8mb4 -e "source $db/seed-technology-talk.sql"
 & $mysql -uroot -p --default-character-set=utf8mb4 -e "source $db/seed-technology-talk-tags.sql"
 
-# 4) 应用账号（复制 grant.sql.example 后填强密码）
+# 4) 中间件题库 160 题 + 岗位路线分类 + P0 事实性修正（顺序不可乱：seed 在 fix 之前）
+& $mysql -uroot -p --default-character-set=utf8mb4 -e "source $db/seed-extra-middleware.sql"
+& $mysql -uroot -p --default-character-set=utf8mb4 -e "source $db/migration-v10-career-path-categories.sql"
+& $mysql -uroot -p --default-character-set=utf8mb4 -e "source $db/migration-v11-question-bank-fix.sql"
+
+# 5) 应用账号（复制 grant.sql.example 后填强密码）
 & $mysql -uroot -p --default-character-set=utf8mb4 -e "source $db/grant.sql"
 ```
 
@@ -303,6 +326,18 @@ $db = "D:/Develop/Agent/projects/CodeInterview/db"
   -e "source D:/Develop/Agent/projects/CodeInterview/db/seed-technology-talk.sql"
 & "D:\Develop\MySQL\MySQLServer8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 `
   -e "source D:/Develop/Agent/projects/CodeInterview/db/seed-technology-talk-tags.sql"
+
+# 5.9) v4.29：中间件题库 160 题 + 15 标签（依赖 5.7 已建 207/210/211/219 分类，幂等）
+& "D:\Develop\MySQL\MySQLServer8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 `
+  -e "source D:/Develop/Agent/projects/CodeInterview/db/seed-extra-middleware.sql"
+
+# 5.10) v4.27：岗位路线配套分类（13 个空分类，幂等）
+& "D:\Develop\MySQL\MySQLServer8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 `
+  -e "source D:/Develop/Agent/projects/CodeInterview/db/migration-v10-career-path-categories.sql"
+
+# 5.11) v4.28：中间件题库 P0 事实性修正 8 题（必须在 5.9 之后；UPDATE 语义，幂等）
+& "D:\Develop\MySQL\MySQLServer8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 `
+  -e "source D:/Develop/Agent/projects/CodeInterview/db/migration-v11-question-bank-fix.sql"
 
 # 6) 应用账号与授权（db/grant.sql 已被 gitignore）
 Copy-Item db\grant.sql.example db\grant.sql   # 填密码后：
@@ -407,7 +442,7 @@ docker run -d --name codeinterview-backend --env-file ../.env -p 127.0.0.1:8080:
 
 ```powershell
 curl.exe http://127.0.0.1/api/v1/health                 # {"status":"UP","db":"UP",...}
-# 浏览器打开 http://127.0.0.1/ → 首页应看到 984 道发布态题、44 个分类入口（AC-E28）、登录后「今日计划」卡与 /paths 刷题路线，点带代码的题有高亮
+# 浏览器打开 http://127.0.0.1/ → 首页应看到 1144 道发布态题、57 个分类入口（AC-E28）、登录后「今日计划」卡与 /paths 刷题路线，点带代码的题有高亮
 # 登录：
 #   - 演示环境（执行过 seed-demo）：admin / 123456
 #   - 生产环境：使用 ADMIN_INIT_PASSWORD 设置的 ≥12 位强密码；禁止执行 seed-demo
