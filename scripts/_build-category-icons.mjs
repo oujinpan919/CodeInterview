@@ -197,6 +197,8 @@ const GIT = '#C2410C'
 const PATTERN = '#B45309'
 const HR = '#BE185D'
 const LIB = '#1D4ED8'
+const SEC = '#B91C1C'
+const MOBILE = '#0369A1'
 
 /**
  * 44 个分类的图标定义。
@@ -268,6 +270,25 @@ const SPEC = {
   aiproject: { color: AI, src: 'ph', name: 'target' }, // 项目实战：完整交付目标
   claudecode: { color: AI, src: 'ph', name: 'terminal-window' }, // CLI 编程工具
   openclaw: { color: AI, src: 'ph', name: 'plugs-connected' }, // 开源智能体框架
+  rag: { color: AI, src: 'ph', name: 'binoculars' }, // 检索增强：检索定位
+  aieval: { color: AI, src: 'ph', name: 'gauge' }, // 评测与可观测：指标仪表
+
+  /* ---- 数据开发：与数据库同色系 ---- */
+  datawarehouse: { color: DB, src: 'ph', name: 'warehouse' }, // 数仓
+  spark: { color: DB, src: 'si', name: 'apachespark' }, // Spark 官方标志
+  streaming: { color: DB, src: 'ph', name: 'pulse' }, // 实时计算：流式脉冲
+  dataschedule: { color: DB, src: 'ph', name: 'list-checks' }, // 调度与质量校验
+
+  /* ---- 安全 ---- */
+  websecurity: { color: SEC, src: 'ph', name: 'shield-check' }, // Web 安全
+  crypto: { color: SEC, src: 'ph', name: 'lock-key' }, // 密码学与 TLS
+  securityops: { color: SEC, src: 'ph', name: 'bug' }, // 安全工具与应急
+  datasecurity: { color: SEC, src: 'ph', name: 'fingerprint' }, // 业务与数据安全
+
+  /* ---- 客户端 ---- */
+  mobile: { color: MOBILE, src: 'ph', name: 'device-mobile' }, // 平台与生命周期
+  mobileui: { color: MOBILE, src: 'ph', name: 'layout' }, // UI 与性能
+  flutter: { color: MOBILE, src: 'si', name: 'flutter' }, // 跨端框架
 
   /* ---- 通用语言 ----
    * 基础篇用语言官方 logo（用户认的是语言本身），
@@ -383,6 +404,19 @@ const NAME_RULES = [
   [/超级智能体项目/, 'aiproject'],
   [/Claude\\s*Code/i, 'claudecode'],
   [/OpenClaw/i, 'openclaw'],
+  [/RAG|向量检索/i, 'rag'],
+  [/大模型评测|可观测/i, 'aieval'],
+  [/数据仓库|数仓/, 'datawarehouse'],
+  [/Spark|Hive/i, 'spark'],
+  [/实时计算|Flink/i, 'streaming'],
+  [/数据调度|数据质量/, 'dataschedule'],
+  [/Web\\s*安全/i, 'websecurity'],
+  [/密码学|TLS/i, 'crypto'],
+  [/安全工具|应急响应/, 'securityops'],
+  [/业务安全|数据安全/, 'datasecurity'],
+  [/移动端.*UI|移动端.*性能/i, 'mobileui'],
+  [/移动端平台|生命周期/, 'mobile'],
+  [/Flutter|跨端/i, 'flutter'],
   [/^Go\\s*基础/, 'gobasic'],
   [/^Go/, 'go'],
   [/^C\\+\\+\\s*基础/, 'cppbasic'],

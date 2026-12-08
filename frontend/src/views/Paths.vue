@@ -14,21 +14,24 @@
     </header>
 
     <!-- 岗位切换 -->
-    <nav class="cp-tabs" role="tablist" aria-label="选择岗位路线">
-      <button
-        v-for="path in careers"
-        :key="path.id"
-        type="button"
-        role="tab"
-        class="cp-tab"
-        :class="{ 'is-active': path.id === activeId }"
-        :aria-selected="path.id === activeId ? 'true' : 'false'"
-        @click="selectPath(path.id)"
-      >
-        <span class="cp-tab__name">{{ path.name }}</span>
-        <span class="cp-tab__meta">{{ path.months }} · 每周约 {{ weeklyHoursNumber(path) }} 小时</span>
-      </button>
-    </nav>
+    <div class="cp-tabs-wrap">
+      <nav class="cp-tabs" role="tablist" aria-label="选择岗位路线">
+        <button
+          v-for="path in careers"
+          :key="path.id"
+          type="button"
+          role="tab"
+          class="cp-tab"
+          :class="{ 'is-active': path.id === activeId }"
+          :aria-selected="path.id === activeId ? 'true' : 'false'"
+          @click="selectPath(path.id)"
+        >
+          <span class="cp-tab__name">{{ path.name }}</span>
+          <span class="cp-tab__meta">{{ path.months }} · 每周约 {{ weeklyHoursNumber(path) }} 小时</span>
+        </button>
+      </nav>
+      <p class="cp-tabs__hint">共 {{ careers.length }} 条路线 · 左右滑动查看全部</p>
+    </div>
 
     <template v-if="active">
       <!-- 岗位概览 -->
@@ -37,6 +40,12 @@
           <h2 class="cp-hero__title">{{ active.name }} · 实习路线</h2>
           <p class="cp-hero__tagline">{{ active.tagline }}</p>
           <p class="cp-hero__scenario">{{ active.scenario }}</p>
+          <p v-if="active.bankStatus === 'pending'" class="cp-hero__bank">
+            该岗位题库正在补充：题单用于规划，未覆盖主题按关键词自行搜题。
+          </p>
+          <p v-else-if="active.bankStatus === 'partial'" class="cp-hero__bank">
+            部分主题已接入现有题库，未覆盖主题按关键词自行搜题。
+          </p>
         </div>
 
         <dl class="cp-hero__facts">
@@ -49,7 +58,7 @@
             <dd>{{ active.weeklyHours }}</dd>
           </div>
           <div class="cp-fact">
-            <dt>题单总量</dt>
+            <dt>{{ active.bankStatus && active.bankStatus !== 'ready' ? '题单建议' : '题单总量' }}</dt>
             <dd>{{ totalQuestions }} 题</dd>
           </div>
           <div class="cp-fact">
@@ -119,7 +128,12 @@
         <header class="cp-block__head">
           <h2 class="cp-block__title">刷题主题与题单</h2>
           <p class="cp-block__hint">
-            共 {{ totalQuestions }} 题 · 点主题展开细则；「去刷题」会跳到题库对应分类
+            <template v-if="active.bankStatus && active.bankStatus !== 'ready'">
+              共 {{ totalQuestions }} 个建议练习点 · 点主题查看备考主题；部分内容题库正在补充
+            </template>
+            <template v-else>
+              共 {{ totalQuestions }} 题 · 点主题展开细则；「去刷题」会跳到题库对应分类
+            </template>
           </p>
         </header>
 
@@ -161,7 +175,7 @@
               </p>
 
               <RouterLink
-                v-if="group.category"
+                v-if="group.category && categoryIdOf(group.category)"
                 class="cp-qtopic__link"
                 :to="{ path: '/question', query: { categoryId: String(categoryIdOf(group.category)) } }"
               >
@@ -443,14 +457,25 @@ onMounted(() => {
 }
 
 /* ---------- 岗位切换 ---------- */
+.cp-tabs-wrap {
+  margin-bottom: var(--space-5);
+}
+
 .cp-tabs {
   display: flex;
   gap: var(--space-2);
   padding-bottom: var(--space-2);
-  margin-bottom: var(--space-5);
+  margin-bottom: 0;
   overflow-x: auto;
   border-bottom: 1px solid var(--color-border);
   scrollbar-width: thin;
+}
+
+.cp-tabs__hint {
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-aux);
+  text-align: right;
 }
 
 .cp-tab {
@@ -525,6 +550,17 @@ onMounted(() => {
   color: var(--color-text-secondary);
   font-size: var(--font-size-body);
   line-height: 1.8;
+}
+
+.cp-hero__bank {
+  max-width: 820px;
+  padding: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-aux);
+  line-height: 1.7;
+  background-color: var(--color-bg-page);
+  border-radius: var(--radius-button);
 }
 
 .cp-hero__facts {
@@ -1180,6 +1216,10 @@ onMounted(() => {
 
   .cp-tab {
     padding: var(--space-2) var(--space-3);
+  }
+
+  .cp-tabs__hint {
+    text-align: left;
   }
 }
 </style>

@@ -22,7 +22,7 @@ const { svgPathBbox } = await import(pathToFileURL(bboxLibPath).href).then(
   (m) => m.default ?? m
 )
 
-/** 库里 44 个启用分类（与 DB 顺序一致） */
+/** 库里 57 个启用分类（与 DB 顺序一致） */
 const CATEGORIES = [
   'Java 基础面试题',
   'Java 集合面试题',
@@ -67,7 +67,20 @@ const CATEGORIES = [
   'HR 面试题',
   '系统运维面试题',
   'IT 运维工程师面试题',
-  'DevOps 运维面试题'
+  'DevOps 运维面试题',
+  'RAG 与向量检索面试题',
+  '大模型评测与可观测面试题',
+  '数据仓库与建模面试题',
+  'Spark 与 Hive 面试题',
+  '实时计算面试题',
+  '数据调度与数据质量面试题',
+  'Web 安全面试题',
+  '密码学与 TLS 面试题',
+  '安全工具与应急响应面试题',
+  '业务安全与数据安全面试题',
+  '移动端平台与生命周期面试题',
+  '移动端 UI 与性能面试题',
+  'Flutter 与跨端面试题'
 ]
 
 let failed = 0

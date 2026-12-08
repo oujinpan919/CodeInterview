@@ -12,6 +12,8 @@
  * 所有页面文案都会带「参考当前招聘 JD，建议定期更新」的提示。
  */
 
+import { NEW_CAREER_PATHS } from './newCareerPaths'
+
 /** 难度分布用「简单 / 中等 / 困难」比例表示，便于页面画条形图 */
 const D = (easy, medium, hard) => ({ easy, medium, hard })
 
@@ -1007,7 +1009,8 @@ export const CAREER_PATHS = [
       { text: '能条理清晰地答完 30 个故障排查场景题', weight: '排查' },
       { text: 'K8s 核心对象 YAML 能默写并讲清作用', weight: '编排' }
     ]
-  }
+  },
+  ...NEW_CAREER_PATHS
 ]
 
 /** 页面顶部提示：内容会随招聘市场变化，避免用户当成永久标准 */
