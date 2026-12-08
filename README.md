@@ -35,7 +35,7 @@ CodeInterview/
 │   ├── seed-technology-talk-tags.sql # v4.7：为导入题补标签 + 9 个新标签（幂等）
 │   ├── migration-v10-career-path-categories.sql # v4.27：新增岗位路线配套的 13 个空分类（幂等）
 │   ├── seed-extra-middleware.sql     # v4.29：中间件 160 题（id 1301–1460）+ 15 标签（幂等）
-│   ├── migration-v11-question-bank-fix.sql # v4.28：P0 事实性修正 8 题（UPDATE，幂等）
+│   ├── migration-v11-question-bank-fix.sql # v4.30：P0 事实性修正 8 题（UPDATE，幂等）
 │   ├── parts/                    # 中间件题库源片段 + 拼装/校验/查重/比对脚本
 │   ├── seed-ai-templates.sql    # v3.22.3：讲解风格模板（保留 id 4/6，停用 id 3/5，幂等）
 │   └── grant.sql.example    # 应用账号与授权模板（复制为 grant.sql 后填密码，不入库）
@@ -130,7 +130,7 @@ CodeInterview/
 & "D:\Develop\MySQL\MySQLServer8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 `
   -e "source D:/Develop/Agent/projects/CodeInterview/db/migration-v10-career-path-categories.sql"
 
-# 5.11) v4.28：中间件题库 P0 事实性修正（8 题，UPDATE 而非 INSERT）
+# 5.11) v4.30：中间件题库 P0 事实性修正（8 题，UPDATE 而非 INSERT）
 #       ⚠️ 必须在 seed-extra-middleware.sql 之后执行；seed 用 INSERT IGNORE 不会覆盖已存在的行
 & "D:\Develop\MySQL\MySQLServer8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 `
   -e "source D:/Develop/Agent/projects/CodeInterview/db/migration-v11-question-bank-fix.sql"
@@ -335,7 +335,7 @@ $db = "D:/Develop/Agent/projects/CodeInterview/db"
 & "D:\Develop\MySQL\MySQLServer8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 `
   -e "source D:/Develop/Agent/projects/CodeInterview/db/migration-v10-career-path-categories.sql"
 
-# 5.11) v4.28：中间件题库 P0 事实性修正 8 题（必须在 5.9 之后；UPDATE 语义，幂等）
+# 5.11) v4.30：中间件题库 P0 事实性修正 8 题（必须在 5.9 之后；UPDATE 语义，幂等）
 & "D:\Develop\MySQL\MySQLServer8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 `
   -e "source D:/Develop/Agent/projects/CodeInterview/db/migration-v11-question-bank-fix.sql"
 

@@ -133,13 +133,13 @@ def collect():
 
 
 HEADER = """-- ============================================================
--- 码上记 CodeInterview · v4.28 题库事实性修正（P0，8 题）
+-- 码上记 CodeInterview · v4.30 题库事实性修正（P0，8 题）
 -- ------------------------------------------------------------
 -- 背景：`db/seed-extra-middleware.sql` 用 INSERT IGNORE 灌库，对已存在的 id 不会覆盖。
 --       这批题目在联网调研（开发文档/11）后修正了过时/错误的技术口径，
 --       存量库必须靠本迁移同步，全新库执行 seed 后本文件为空操作、同样幂等。
 --
--- 范围：只 UPDATE `question` 的 content_md / answer_md / updated_at，
+-- 范围：只 UPDATE `question` 的 title / content_md / answer_md / updated_at，
 --       不改表结构、不新增/删除行、不动其它题目。
 --
 -- 修正清单：
@@ -166,6 +166,7 @@ FOOTER = """
 -- 自检：应输出 8 行，且 checked=1 表示每条都已写入
 -- ------------------------------------------------------------
 SELECT id,
+       LEFT(title, 24) AS title,
        CHAR_LENGTH(answer_md) AS answer_len,
        updated_at
 FROM `question`
@@ -193,10 +194,12 @@ def main():
         body.append("-- %d · %s" % (qid, row["title"]))
         body.append(
             "UPDATE `question`\n"
-            "SET `content_md` = %s,\n"
+            "SET `title`      = %s,\n"
+            "    `content_md` = %s,\n"
             "    `answer_md`  = %s,\n"
             "    `updated_at` = NOW(3)\n"
             "WHERE `id` = %d;\n" % (
+                sql_quote(row["title"]),
                 sql_quote(row["content"]),
                 sql_quote(row["answer"]),
                 qid,
