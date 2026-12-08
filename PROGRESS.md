@@ -2815,3 +2815,18 @@ v4.20 的「固定 160px + 双 80 格」问题：输入框被锁死 80px 必须�
 - 查重是跨批次的：新 160 题与既有 987 题做了 0.72 阈值的标题相似度比对，
   最相似的 3 对（0.562 / 0.556 / 0.545）都是「同主题不同分类」的合理重叠
   （新题在 RabbitMQ 207，存量在消息队列 206），未做合并。
+
+### 修订（Netty 片段内容复核，2026-12-08 15:34）
+
+子代理交付 Netty 片段后，对 40 题做了一次 API 事实复核，改了 4 处表述并补了 2 个代码块：
+
+| 题号 | 改动 |
+|---|---|
+| 1367 ChannelFuture | `addListener` 的说明改为「传空监听器被 `checkNotNull` 拦截；同一实例重复注册不报错但会被回调多次」，原先「重复注册会抛异常」的说法不准确 |
+| 1370 引用计数 | 补 `-Dio.netty.leakDetection.level` 的 bash 代码块 |
+| 1374 EventLoop 阻塞 | 删掉杜撰的 `-Dio.netty.threadBlockedCheck` 开关，改为「事件循环线程埋点统计耗时 + `jstack` 抓调用栈」这类真实可用的手段 |
+| 1378 背压水位线 | 补 `childOption(ChannelOption.WRITE_BUFFER_WATER_MARK, new WriteBufferWaterMark(...))` 的 java 代码块 |
+
+另修正 `ByteToMessageDecoder.Cumulator`（原文写作不存在的 `CumulationByteBuf`）、`EventLoopGroup` 继承关系、`sync()` 在 EventLoop 线程抛 `BlockingOperationException`（原文杜撰为「阻塞任务超时告警开关」）、`LengthFieldBasedFrameDecoder` 五参数示例等。
+
+复核后重跑全链路：`verify_parts.py` 与 `--final` 全绿、`check_dup.py` 四项全 ✓、`assemble.py` → 568032 字节 / 442 行、清理重导入后 12 组验收查询全部一致（160 题 / 未来时间 0 / 窗口 1-40·41-80·81-120·121-160 / 递减异常 0 / 187 标签对 / 0 孤儿）、浏览器实测 `/question/1370` 题干与答案（含表格、bash 代码块）渲染正常。
